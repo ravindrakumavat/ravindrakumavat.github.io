@@ -31,11 +31,17 @@
         --ease-out:cubic-bezier(.22,1,.36,1);
         --ease-pop:cubic-bezier(.16,1,.3,1);
       }
-      html{ scroll-behavior:smooth; overflow-x:hidden; }
+      /* overflow-x:clip, not hidden: hidden turns html/body into
+         scroll containers, which silently disables position:sticky
+         for everything inside — the Experience stage never pinned
+         and scrolled straight past. clip prevents horizontal
+         overflow without creating a scroll container. The hidden
+         line stays first as a fallback for browsers without clip. */
+      html{ scroll-behavior:smooth; overflow-x:hidden; overflow-x:clip; }
       body{
         margin:0; background:var(--bg); color:var(--ink);
         font-family:var(--font-body); font-size:16px; line-height:1.6;
-        -webkit-font-smoothing:antialiased; overflow-x:hidden;
+        -webkit-font-smoothing:antialiased; overflow-x:hidden; overflow-x:clip;
       }
       h1,h2,h3,h4,p,ul,ol,figure{ margin:0; }
       ul{ padding:0; list-style:none; }
@@ -91,7 +97,10 @@
         border:1px solid transparent; border-radius:999px; transition:color .2s ease, border-color .2s ease, background .2s ease;
       }
       .nav-pill a:hover{ color:#000; border-color:var(--line); }
-      .nav-pill a.active{ color:#000; font-weight:700; background:#f0f0ee; border-color:#dcdcd6; }
+      /* no font-weight change on .active: bolding the link would widen
+         it and shove its neighbours sideways every time the scroll-spy
+         switches section — a small but visible nav jump */
+      .nav-pill a.active{ color:#000; background:#f0f0ee; border-color:#dcdcd6; }
       .nav-icons{
         display:flex; align-items:center; gap:2px; padding:5px; flex:0 0 auto;
         background:rgba(255,255,255,.95); border:1px solid var(--line); border-radius:999px;
@@ -206,7 +215,10 @@
       @keyframes heroSide{ from{ opacity:0; transform:translateY(16px); } to{ opacity:1; transform:none; } }
 
       /* ================= ABOUT: SCROLL-EXPAND SCENE ================= */
-      .about-sec{ position:relative; background:var(--black); color:#fff; height:100vh; height:100dvh; }
+      /* 200vh like the reference component: the sticky viewport stays
+         pinned for 100vh of real page scroll, and that scroll travel
+         is the expansion progress — never scroll-jacked or clamped */
+      .about-sec{ position:relative; background:var(--black); color:#fff; height:200vh; }
       .about-sticky{ position:sticky; top:0; height:100vh; height:100dvh; overflow:hidden; }
       .sem-bg{ position:absolute; inset:0; z-index:0; pointer-events:none; will-change:opacity; }
       .sem-bg img{ width:100%; height:100%; object-fit:cover; }
@@ -331,7 +343,12 @@
     </style>
     <style>
       /* ================= EXPERIENCE ================= */
-      .exp-sec{ position:relative; height:100vh; height:100dvh; background:var(--exp-bg); color:#fff; }
+      /* 280vh, the reference's own pacing: the sticky stage stays
+         pinned for 180vh of real page scroll, and that scroll travel
+         is what drives the slide — the section is never scroll-jacked
+         or clamped, so nothing fights the browser's own scrolling
+         (the old shake) */
+      .exp-sec{ position:relative; height:280vh; background:var(--exp-bg); color:#fff; }
       .exp-sticky{
         position:sticky; top:0; height:100vh; height:100dvh; overflow:hidden;
         display:flex; flex-direction:column; background:var(--exp-bg); user-select:none;
@@ -357,7 +374,7 @@
         animation:expFlow 4.5s ease-in-out infinite;
       }
       @keyframes expFlow{ 0%{ transform:translateX(-100%); } 100%{ transform:translateX(100%); } }
-      .exp-stage-wrap{ position:relative; z-index:20; flex:1; min-width:0; display:flex; align-items:center; overflow:hidden; touch-action:pan-y; cursor:grab; }
+      .exp-stage-wrap{ position:relative; z-index:20; flex:1; min-width:0; display:flex; align-items:center; overflow:hidden; overflow:clip; touch-action:pan-y; cursor:grab; }
       .exp-stage-wrap.dragging{ cursor:grabbing; }
       .exp-stage{ position:absolute; top:0; bottom:0; left:0; display:flex; align-items:center; will-change:transform; }
       .exp-panel{ flex:0 0 auto; box-sizing:border-box; padding:0 clamp(24px,5vw,88px); display:flex; flex-direction:column; justify-content:center; position:relative; }
@@ -439,7 +456,12 @@
       .car-panel{
         position:relative; margin-top:34px; height:560px;
         background:var(--panel); border:1px solid #e3e3df; border-radius:24px;
-        overflow:hidden; box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+        /* overflow:clip, not just hidden: hidden still leaves the panel a
+           scroll container, so a scrollIntoView on a card (browser focus,
+           assistive tech, automation) can park scrollLeft at ~144px and
+           shift every card and the caption left with no way back. clip
+           clips without creating a scroll container at all. */
+        overflow:hidden; overflow:clip; box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
       }
       .carousel-stage{ position:absolute; inset:0; perspective:1300px; perspective-origin:50% 42%; }
       .carousel-stage.live{ cursor:grab; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
@@ -482,7 +504,7 @@
 
       /* ================= MORE PROJECTS: WORKS WHEEL ================= */
       .works-sec{ padding:clamp(8px,2vh,20px) 0 clamp(56px,8vh,88px); background:var(--bg); }
-      .wheel-stage{ position:relative; height:600px; min-height:500px; margin-top:10px; overflow:hidden; }
+      .wheel-stage{ position:relative; height:600px; min-height:500px; margin-top:10px; overflow:hidden; overflow:clip; }
       .wheel-stage.live{ cursor:grab; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
       .wheel-stage.live.grabbing{ cursor:grabbing; }
       .wheel-center{
@@ -1028,8 +1050,8 @@
         </div>
         <div class="exp-foot">
           <div class="exp-jumps">
-            <button type="button" class="jump-btn" data-target-progress="0.48">Role 01 — Full-Stack</button>
-            <button type="button" class="jump-btn" data-target-progress="0.97">Role 02 — Frontend &amp; Data</button>
+            <button type="button" class="jump-btn" data-target-panel="1">Role 01 — Full-Stack</button>
+            <button type="button" class="jump-btn" data-target-panel="2">Role 02 — Frontend &amp; Data</button>
           </div>
           <span class="exp-years" aria-hidden="true">2023 — 2026</span>
         </div>
@@ -1041,13 +1063,6 @@
         <p class="label on-dark rv">Journey</p>
         <h2 class="rv">How I got here</h2>
         <div class="timeline">
-          <div class="t-row rv">
-            <div class="t-year">2023</div>
-            <div class="t-body">
-              <h3>Higher Secondary Certificate</h3>
-              <p>Maharashtra State Board, 55%. The starting point &mdash; computers were the subject that stuck.</p>
-            </div>
-          </div>
           <div class="t-row rv">
             <div class="t-year">2023 — 2024</div>
             <div class="t-body">
@@ -1844,12 +1859,12 @@
           var dW = mobile ? 280 : 300, dH = mobile ? 360 : 400;
           var maxW = Math.min(window.innerWidth * 0.94, window.innerHeight * 0.86 * SEM_ASPECT);
           var maxH = maxW / SEM_ASPECT;
-          /* whole pixels only: fractional width/height combined with
-             the -50% centring translation rounds differently on each
-             edge every frame, which reads as the card shaking while
-             it expands */
-          semMedia.style.width = Math.round(dW + t * (maxW - dW)) + "px";
-          semMedia.style.height = Math.round(dH + t * (maxH - dH)) + "px";
+          /* fractional sizes in 0.1px steps, as the reference renders
+             them: with the progress now coming straight from the
+             scroll position, whole-pixel rounding would make the
+             card grow in visible 1px steps instead of gliding */
+          semMedia.style.width = (dW + t * (maxW - dW)).toFixed(1) + "px";
+          semMedia.style.height = (dH + t * (maxH - dH)).toFixed(1) + "px";
           semMedia.style.borderColor = "rgba(255,255,255," + (0.1 + (1 - t) * 0.25).toFixed(2) + ")";
           semBg.style.opacity = Math.max(0, 1 - t * 1.3).toFixed(3);
           semOverlay.style.opacity = Math.max(0.3, 0.8 - t * 0.4).toFixed(3);
@@ -1881,43 +1896,35 @@
             semContent.style.transform = "translateY(15px)";
           }
         }
-        var aboutGate = null;
         if (REDUCED) {
-          /* settled end-state, no scroll-jacking of the artwork */
+          /* settled end-state, no scroll-driven artwork */
           aboutRenderT(1);
         } else {
-          /* the scroll gate owns the expansion: the page stays pinned
-             on this section while scroll input expands the card, and
-             only scrolls on once the card is fully expanded.
-             The gate progress is a TARGET, not the rendered value:
-             wheel notches and trackpad bursts land in uneven chunks,
-             so rendering the target directly made the card lurch and
-             shake as the expansion started. The rendered value now
-             chases the target one rAF at a time and snaps the last
-             fraction, so the expansion starts and settles smoothly. */
-          var aboutTargetP = 0, aboutCurP = 0, aboutRaf = 0;
-          function aboutChase() {
-            aboutRaf = 0;
-            var d = aboutTargetP - aboutCurP;
-            if (Math.abs(d) < 0.0009) {
-              if (aboutCurP !== aboutTargetP) { aboutCurP = aboutTargetP; aboutRenderT(aboutCurP); }
-              return;
-            }
-            aboutCurP += d * 0.22;
-            aboutRenderT(aboutCurP);
-            aboutRaf = requestAnimationFrame(aboutChase);
+          /* Scroll-driven, exactly like the reference component: the
+             tall section's own scroll travel is the progress —
+             complete at 90% of the runway, as the reference does —
+             rendered directly on a rAF-throttled scroll handler.
+             No gate, no pin, no chase. The gate version siphoned
+             wheel input into its own progress while its scroll
+             handler clamped the window back to the pin, and the two
+             paths double-fed the same opening scroll: the card
+             shook as the expansion started, and the chase smoothing
+             that was layered on top only smeared the fight out.
+             One writer — the scroll position itself — cannot shake. */
+          var aboutTicking = false;
+          function aboutRender() {
+            aboutTicking = false;
+            var total = aboutSec.offsetHeight - window.innerHeight;
+            if (total <= 0) return;
+            var t = clamp((-aboutSec.getBoundingClientRect().top / total) / 0.9, 0, 1);
+            aboutRenderT(t);
           }
-          function aboutApply(p) {
-            aboutTargetP = p;
-            if (!aboutRaf) aboutRaf = requestAnimationFrame(aboutChase);
+          function aboutOnScroll() {
+            if (!aboutTicking) { aboutTicking = true; requestAnimationFrame(aboutRender); }
           }
-          aboutGate = makeGate(aboutSec, 1.05, aboutApply);
-          /* start settled at whatever the gate initialised to, so
-             loading mid-page doesn't animate the card from zero */
-          aboutTargetP = aboutGate.p; aboutCurP = aboutGate.p;
-          if (aboutRaf) { cancelAnimationFrame(aboutRaf); aboutRaf = 0; }
-          aboutRenderT(aboutCurP);
-          window.addEventListener("resize", function () { aboutRenderT(aboutCurP); }, { passive: true });
+          window.addEventListener("scroll", aboutOnScroll, { passive: true });
+          window.addEventListener("resize", aboutOnScroll, { passive: true });
+          aboutRender();
         }
 
         if (REDUCED) return; /* physics engines off; static fallbacks stay */
@@ -1934,19 +1941,28 @@
         }
 
         /* ================= EXPERIENCE THEATRE =================
-           Horizontal stage driven by the section's scroll gate: the
-           page stays pinned on the section while vertical scroll input
-           is siphoned into the gate progress, and it can only scroll
-           on once both chapters have slid through to the end. Progress
-           and translation are smoothed at 0.09 per frame like the
-           reference; ghost chapter words counter-drift by their
-           parallax factor, the ambient tickers drift at 0.35x / -0.25x
-           of the stage offset, the HUD phase label swaps at 0.3 / 0.68
-           and the progress bar follows the smoothed progress. The stage
-           can also be grabbed and slid by hand (drag / swipe with
-           momentum and panel snapping); a manual slide writes the same
-           gate progress, so sliding both cards to the end by hand
-           releases the pin exactly like scrolling does. */
+           Horizontal stage driven by real scroll through the tall
+           (280vh, the reference's own height) section: the sticky
+           stage stays pinned while the section's own scroll travel
+           becomes the slide progress. There is deliberately NO
+           scroll gate here any more. The gate siphoned wheel input
+           into its own progress while its scroll handler clamped
+           the window back to the pin, and the two paths double-fed
+           the same opening scroll — every notch was counted once by
+           the wheel handler and again by the scroll handler before
+           the clamp landed — so the tabs and panels shook exactly
+           as the slide started. Scroll-driven progress has a single
+           writer (the scroll position itself), so there is nothing
+           left to fight. Progress and translation are smoothed at
+           0.09 per frame like the reference; ghost chapter words
+           counter-drift by their parallax factor, the ambient
+           tickers drift at 0.35x / -0.25x of the stage offset, the
+           HUD phase label swaps at 0.3 / 0.68 and the progress bar
+           follows the smoothed progress. A tab click smooth-scrolls
+           the window to that panel's scroll position, exactly like
+           the reference; a manual drag sets an override target
+           instead, which holds until the scroll position catches
+           up with it, then scroll takes over again. */
         var expSec = document.getElementById("experience");
         var expStage = document.getElementById("exp-stage");
         var expWrapEl = document.querySelector(".exp-stage-wrap");
@@ -1958,31 +1974,71 @@
         var jumpBtns = Array.prototype.slice.call(document.querySelectorAll(".jump-btn"));
         var expS = 0, expO = 0, expTargetP = 0, expTargetX = 0;
         var expManual = null, expSuppressClick = false;
-        /* the gate owns the progress: page scroll is pinned on this
-           section and siphoned into expGate.p until both chapters have
-           slid through; the manual drag writes the same progress, so
-           sliding by hand counts toward the same sequence */
-        var expGate = makeGate(expSec, 1.8, null);
+        /* expManualP: drag override target (null = pure
+           scroll-driven). expManualFrom: the scroll progress at the
+           moment the override was set, so stepExperience can hand
+           progress back to the scroll position once scrolling
+           reaches or passes the override point. */
+        var expManualP = null, expManualFrom = 0;
+        function expScrollP() {
+          var total = expSec.offsetHeight - window.innerHeight;
+          if (total <= 0) return expSec.getBoundingClientRect().top <= 0 ? 1 : 0;
+          return clamp(-expSec.getBoundingClientRect().top / total, 0, 1);
+        }
+        function expSetOverride(p) {
+          expManualFrom = expScrollP();
+          expManualP = clamp(p, 0, 1);
+        }
+        function expCurrentTarget() {
+          return expManualP !== null ? expManualP : expScrollP();
+        }
         function expMeasure() {
-          var maxT = Math.max(0, expStage.scrollWidth - expWrapEl.clientWidth);
-          expTargetX = -expTargetP * maxT;
+          expTargetX = -expTargetP * expMaxT();
         }
         expMeasure();
         window.addEventListener("resize", expMeasure);
         jumpBtns.forEach(function (btn) {
           btn.addEventListener("click", function () {
+            /* exactly like the reference: a tab is a scroll shortcut.
+               It smooth-scrolls the window to the scroll position
+               where that panel aligns, and the scroll-driven slide
+               follows — no separate tab state to fight the scroll.
+               The target fraction is the panel's own snap point,
+               computed from the live panel offsets, so the landing
+               is exact at any viewport size. */
             expManual = null;
-            expGate.setP(parseFloat(btn.getAttribute("data-target-progress") || "0"));
+            expManualP = null;
+            var pts = expSnapPoints();
+            var idx = parseInt(btn.getAttribute("data-target-panel") || "0", 10);
+            var frac = pts[Math.min(Math.max(idx, 0), pts.length - 1)] || 0;
+            var total = Math.max(0, expSec.offsetHeight - window.innerHeight);
+            var top = expSec.getBoundingClientRect().top + window.scrollY;
+            window.scrollTo({ top: top + frac * total, behavior: "smooth" });
           });
         });
         /* ---- manual drag / swipe: grab the stage and slide it by hand.
-           The drag writes the gate progress directly; on release it
+           The drag writes the override target directly; on release it
            glides with momentum and snaps to the nearest panel. The page
            scroll position is never touched by a slide, so the screen
            stays exactly where it was — no jump down, no blank black
-           area — and the snapped panel is simply where the gate
-           progress now rests, so later scrolling continues from there. */
-        function expMaxT() { return Math.max(0, expStage.scrollWidth - expWrapEl.clientWidth); }
+           area — and the snapped panel holds as the override until
+           scrolling catches up with it or scrolls away from it,
+           then scroll drives again. A gesture the browser turns
+           into a page scroll never becomes a drag at all (see the
+           pointer handlers below). */
+        /* travel = the last panel's own offset from the stage start,
+           NOT scrollWidth minus viewport: the ghost chapter words
+           stick out past their panels and inflate scrollWidth well
+           beyond the panels' real span, which stretched the slide
+           past the final panel and left tab landings misaligned.
+           Panel-offset travel makes progress 0 and 1 land exactly
+           on the first and last panels at any viewport size. */
+        function expMaxT() {
+          var kids = expStage.children, total = 0;
+          for (var i = 0; i < kids.length; i++) total += kids[i].offsetWidth;
+          var last = kids.length ? kids[kids.length - 1].offsetWidth : 0;
+          return Math.max(0, total - last);
+        }
         function expSnapPoints() {
           var maxT = expMaxT();
           if (maxT <= 0) return [0];
@@ -2004,27 +2060,38 @@
         }
         function expSettleStep() {
           var m = expManual;
+          if (expManualP === null) expSetOverride(expScrollP());
           if (Math.abs(m.vel) > 0.0006) {
-            expGate.setP(expGate.p + m.vel);
+            expManualP = clamp(expManualP + m.vel, 0, 1);
             m.vel *= 0.94;
-            if (expGate.p <= 0 || expGate.p >= 1) m.vel = 0;
+            if (expManualP <= 0 || expManualP >= 1) m.vel = 0;
             return;
           }
-          var snap = expNearestSnap(expGate.p);
-          var np = lerp(expGate.p, snap, 0.18);
+          var snap = expNearestSnap(expManualP);
+          var np = lerp(expManualP, snap, 0.18);
           if (Math.abs(np - snap) < 0.0006) {
-            expGate.setP(snap);
+            expManualP = snap;
             expManual = null;
           } else {
-            expGate.setP(np);
+            expManualP = np;
           }
         }
         expWrapEl.addEventListener("pointerdown", function (e) {
           if (e.button !== undefined && e.button !== 0) return;
           var maxT = expMaxT();
           if (maxT <= 0) return;
-          var startP = expGate.p;
-          expManual = { vel: 0, dragging: true, startX: e.clientX, startP: startP, lastX: e.clientX, lastT: performance.now(), v: 0, moved: 0 };
+          /* Record the grab but do NOT arm the override yet. Every
+             touch scroll starts with a pointerdown on this stage, and
+             arming here is what froze the slide: the override settled
+             to a snap point behind the touch point, downward scroll
+             then moved away from it instead of catching up, the
+             hand-back never fired, and each new touch re-armed the
+             same stuck point — the panels stopped moving sideways
+             while the page scrolled on. The override arms only when
+             the pointer actually travels sideways (see pointermove),
+             which is what makes a drag a drag. */
+          var startP = expCurrentTarget();
+          expManual = { vel: 0, dragging: true, engaged: false, startX: e.clientX, startP: startP, lastX: e.clientX, lastT: performance.now(), v: 0, moved: 0 };
           expWrapEl.classList.add("dragging");
           try { expWrapEl.setPointerCapture(e.pointerId); } catch (err) {}
           if (e.pointerType === "mouse") e.preventDefault();
@@ -2036,7 +2103,16 @@
           if (maxT <= 0) return;
           var dx = e.clientX - m.startX;
           m.moved = Math.max(m.moved, Math.abs(dx));
-          expGate.setP(m.startP - dx / maxT);
+          if (!m.engaged) {
+            /* sideways intent only: a mostly-vertical gesture is a
+               page scroll, not a drag — leave the override unarmed
+               (and reset the velocity baseline) until the pointer
+               has clearly travelled horizontally */
+            if (Math.abs(dx) < 6) { m.lastX = e.clientX; m.lastT = performance.now(); return; }
+            m.engaged = true;
+            expSetOverride(m.startP);
+          }
+          expManualP = clamp(m.startP - dx / maxT, 0, 1);
           var now = performance.now(), dt = Math.max(1, now - m.lastT);
           m.v = -((e.clientX - m.lastX) / dt) * 16.7 / maxT;
           m.lastX = e.clientX; m.lastT = now;
@@ -2045,8 +2121,15 @@
           var m = expManual;
           if (!m || !m.dragging) return;
           m.dragging = false;
-          m.vel = clamp(m.v, -0.03, 0.03);
           expWrapEl.classList.remove("dragging");
+          if (!m.engaged) {
+            /* a tap, or a touch the browser turned into a page
+               scroll: no override was ever armed, so there is
+               nothing to settle — scroll stays in charge */
+            expManual = null;
+            return;
+          }
+          m.vel = clamp(m.v, -0.03, 0.03);
           if (m.moved > 6) {
             expSuppressClick = true;
             setTimeout(function () { expSuppressClick = false; }, 350);
@@ -2055,11 +2138,14 @@
         expWrapEl.addEventListener("pointerup", expDragEnd);
         expWrapEl.addEventListener("pointercancel", function () {
           /* the browser took the gesture over (vertical page scroll):
-             end the drag in place — it snaps to the nearest panel and
-             settles via the offset, instead of the panels flying back
-             to the scroll-driven position */
-          var m = expManual;
-          if (m && m.dragging) { m.dragging = false; m.vel = 0; m.v = 0; }
+             the gesture was a scroll, never a drag — drop any drag
+             state AND any override it armed, so the scroll position
+             drives the slide again immediately. Settling to a snap
+             point here instead was the freeze: the snap sat behind
+             the scroll position, downward scrolling moved away from
+             it, and the override never handed progress back. */
+          expManual = null;
+          expManualP = null;
           expWrapEl.classList.remove("dragging");
         });
         expWrapEl.addEventListener("click", function (e) {
@@ -2067,15 +2153,39 @@
         }, true);
         function stepExperience() {
           if (expManual && !expManual.dragging) expSettleStep();
-          expTargetP = expGate.p;
+          var sp = expScrollP();
+          if (expManualP !== null && !(expManual && expManual.dragging)) {
+            /* Hand progress back to the scroll position once it
+               reaches or passes the drag override point — and also
+               when the reader scrolls AWAY from it. The away case
+               matters: an override left behind by a backward drag
+               (or a snap that landed behind the grab point) is never
+               "caught up with" by scrolling the other way, so without
+               this release the stage stayed frozen on that panel for
+               the whole rest of the section while the page scrolled
+               through it. Any real scrolling re-takes control. */
+            var fwd = expManualFrom <= expManualP;
+            var passed = fwd
+              ? sp >= expManualP - 0.002
+              : sp <= expManualP + 0.002;
+            var fled = fwd
+              ? sp < expManualFrom - 0.02
+              : sp > expManualFrom + 0.02;
+            if (passed || fled) {
+              expManualP = null;
+              /* stop the settle too, or it would re-arm the override
+                 at the scroll position and snap all over again */
+              if (expManual && !expManual.dragging) expManual = null;
+            }
+          }
+          expTargetP = expManualP !== null ? expManualP : sp;
           expMeasure();
           var k = expManual ? (expManual.dragging ? 0.45 : 0.22) : 0.09;
           expS = lerp(expS, expTargetP, k);
           expO = lerp(expO, expTargetX, k);
-          /* settle exactly: the asymptotic lerp otherwise keeps
-             creeping in sub-pixel steps long after the slide looks
-             finished — a faint shake that never quite stops, most
-             noticeable right as the slide starts and as it lands */
+          /* settle exactly: snap the last fraction so the stage
+             lands precisely on the target instead of creeping the
+             final sub-pixel steps forever */
           if (Math.abs(expTargetP - expS) < 0.0006) expS = expTargetP;
           if (Math.abs(expTargetX - expO) < 0.06) expO = expTargetX;
           expStage.style.transform = "translate3d(" + expO.toFixed(2) + "px,0,0)";
@@ -2087,8 +2197,10 @@
           expTickerBot.style.transform = "translate3d(" + (-expO * 0.25).toFixed(2) + "px,0,0)";
           expBar.style.width = (expS * 100).toFixed(1) + "%";
           expPhase.textContent = expS < 0.3 ? "Foundation & Journey" : (expS < 0.68 ? "Role 01 \u2014 Full-Stack Developer" : "Role 02 \u2014 Frontend & Data Lead");
+          var expPts = expSnapPoints();
           jumpBtns.forEach(function (btn) {
-            var target = parseFloat(btn.getAttribute("data-target-progress") || "0");
+            var idx = parseInt(btn.getAttribute("data-target-panel") || "0", 10);
+            var target = expPts[idx] || 0;
             btn.classList.toggle("active", Math.abs(expS - target) < 0.2);
           });
         }
@@ -2101,6 +2213,7 @@
         var capTitle = document.getElementById("cap-title"), capSub = document.getElementById("cap-sub"),
             capReel = document.getElementById("cap-reel");
         var carPos = 0, carVel = 0, carTarget = null, carDrag = null, spacing = 230, capActive = -1;
+        var carPanel = stage.parentElement;
         function measureCarousel() {
           var w = cards[0].offsetWidth || 380;
           spacing = w * 0.66;
@@ -2168,6 +2281,10 @@
           if (e.key === "Enter") { openModal(((Math.round(carPos) % N) + N) % N); }
         });
         function stepCarousel() {
+          /* Belt-and-braces for browsers without overflow:clip: if anything
+             (scrollIntoView, focus, restore) parked a scroll offset on the
+             panel, the whole constellation renders shifted — undo it. */
+          if (carPanel.scrollLeft || carPanel.scrollTop) { carPanel.scrollLeft = 0; carPanel.scrollTop = 0; }
           if (!carDrag) {
             var target = (carTarget !== null) ? carTarget : Math.round(carPos);
             carVel += (target - carPos) * 0.052;
@@ -2250,6 +2367,7 @@
         });
         var ringFront = 0;
         function stepWheel() {
+          if (wheelStage.scrollLeft || wheelStage.scrollTop) { wheelStage.scrollLeft = 0; wheelStage.scrollTop = 0; }
           var r = wheelSec.getBoundingClientRect();
           var span = window.innerHeight + r.height;
           var through = clamp((window.innerHeight - r.top) / span, 0, 1);
